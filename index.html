@@ -3,670 +3,1185 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Date Last Insured (DLI) and Insured Status Caclulator</title>
+  <title>Date Last Insured (DLI) and Insured Status Calculator</title>
   <style>
     :root {
-      --primary: #1e3a8a;
-      --primary-dark: #172554;
-      --accent: #0284c7;
-      --bg: #f8fafc;
-      --card: #ffffff;
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #d8dee4;
+      --border-strong: #c5ced8;
       --text: #0f172a;
-      --muted: #475569;
-      --border: #e2e8f0;
-      --success: #047857;
-      --success-bg: #ecfdf5;
-      --warn: #b45309;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --ok-border: #a7f3d0;
       --warn-bg: #fffbeb;
-      --info: #0369a1;
-      --info-bg: #f0f9ff;
-      --danger: #b91c1c;
+      --warn-text: #92400e;
+      --warn-border: #fde68a;
+      --err-bg: #fef2f2;
+      --err-text: #991b1b;
+      --err-border: #fecaca;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
 
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    * { box-sizing: border-box; }
 
-    header {
-      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
-      color: #fff;
-      padding: 1.35rem 1rem;
-      text-align: center;
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
-    header h1 { margin: 0 0 0.25rem; font-size: 1.45rem; }
-    header p { margin: 0; font-size: 0.92rem; opacity: 0.92; }
 
-    .container { max-width: 980px; margin: 1.5rem auto; padding: 0 1rem; display: grid; gap: 1.25rem; }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    .num,
+    input[type="number"],
+    td.num,
+    .metric-value,
+    .hero-dli {
+      font-variant-numeric: tabular-nums;
     }
-    .card h2 {
-      margin: 0 0 1rem;
-      font-size: 1.1rem;
-      color: var(--primary);
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding-bottom: 0.5rem;
     }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.9rem; }
-
-    label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 0.3rem; }
-    .hint { font-size: 0.75rem; color: var(--muted); display: block; margin-top: 0.2rem; }
-
-    input[type="number"], input[type="text"], input[type="month"], select, textarea {
-      width: 100%;
-      padding: 0.5rem 0.65rem;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 0.92rem;
-      background: #fff;
-      color: var(--text);
-    }
-    textarea { min-height: 82px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
-
-    .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
-    button {
-      padding: 0.48rem 0.85rem;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: var(--text);
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover { background: #e2e8f0; }
-    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    button.primary:hover { background: var(--primary-dark); }
-
-    .summary-banner {
-      background: var(--success-bg);
-      border: 1px solid #a7f3d0;
-      border-radius: 8px;
-      padding: 1.15rem;
-      display: grid;
-      gap: 0.4rem;
-    }
-    .summary-banner.info { background: var(--info-bg); border-color: #bae6fd; }
-    .summary-banner.warn { background: var(--warn-bg); border-color: #fcd34d; }
-    .summary-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--primary); }
-    .summary-dli { font-size: 1.85rem; font-weight: 800; color: var(--success); }
-    .summary-banner.info .summary-dli { color: var(--info); }
-    .summary-banner.warn .summary-dli { color: var(--warn); }
-
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 0.75rem; margin-top: 0.9rem; }
-    .kpi { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 0.9rem; }
-    .kpi .k-lbl { font-size: 0.73rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
-    .kpi .k-val { font-size: 1.12rem; font-weight: 800; color: var(--primary); margin-top: 0.15rem; }
-
-    .list-stack { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.65rem; }
-    .sub-row {
-      display: grid;
-      gap: 0.45rem;
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      padding: 0.45rem 0.55rem;
-      background: #f8fafc;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .brand-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Jump Rail */
+    .jump-rail {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .jump-rail-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 8px 20px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .jump-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .jump-link:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .jump-count {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+      display: grid;
+      gap: 20px;
+    }
+
+    /* Cards & Sections */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .section-desc {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 78ch;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Buttons & Segmented Controls */
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    button:hover { background: var(--surface-subtle); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover { background: var(--accent-hover); }
+
+    button.ghost {
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+
+    button.ghost:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    button.danger-text { color: var(--err-text); }
+
+    .segmented {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 11px;
       border-radius: 6px;
     }
-    .earn-row { grid-template-columns: 82px 1fr 112px 92px 110px 76px 32px; }
-    .freeze-row { grid-template-columns: 120px 120px 1fr 32px; }
-    .adj-row { grid-template-columns: 82px 86px 1fr 150px 98px 32px; }
 
-    .pill {
-      display: inline-block;
-      font-size: 0.72rem;
+    .segmented button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+
+    /* Form Grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+    }
+
+    .field label,
+    .field .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .field .hint {
+      font-size: 11.5px;
+      color: var(--text-soft);
+    }
+
+    input[type="month"],
+    input[type="number"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid var(--accent-border);
+      border-color: var(--accent);
+    }
+
+    .conditional-panel {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+    }
+
+    .conditional-title {
+      font-size: 12px;
       font-weight: 700;
-      padding: 0.18rem 0.48rem;
+      color: var(--accent-hover);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+
+    /* Executive Summary */
+    .hero-banner {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+      padding: 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .hero-banner { grid-template-columns: 1fr; }
+    }
+
+    .hero-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .hero-dli {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 4px 0;
+    }
+
+    .verdict {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
       border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .verdict.ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+    .verdict.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+    .verdict.err { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .metric-tile {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .metric-label { font-size: 11.5px; color: var(--text-muted); }
+    .metric-value { font-size: 18px; font-weight: 700; margin-top: 2px; }
+
+    /* Tables */
+    .table-wrap {
+      overflow: auto;
+      max-height: 360px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #eef2f6;
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .status-pill.ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+    .status-pill.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+    .status-pill.err { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+
+    /* CSV Drawer */
+    .csv-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+
+    .csv-box textarea {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      min-height: 92px;
+    }
+
+    .preview-msg {
+      margin-top: 8px;
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .preview-msg.err { background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
+    .preview-msg.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+
+    /* Drawer / Backdrop */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 50;
+      display: none;
+    }
+
+    .backdrop.open { display: block; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(460px, 100vw);
+      height: 100vh;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 60;
+      padding: 22px;
+      overflow-y: auto;
+      transform: translateX(100%);
+      transition: transform 0.18s ease;
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer h3 { margin: 0 0 8px; font-size: 17px; }
+    .drawer ul { padding-left: 18px; margin: 10px 0 18px; color: var(--text-muted); }
+    .drawer li { margin-bottom: 8px; }
+
+    /* Footer */
+    footer.site-footer {
+      max-width: 1220px;
+      margin: 0 auto 36px;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      padding: 18px;
       text-align: center;
-      white-space: nowrap;
-    }
-    .pill.shift { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-    .pill.warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
-    .pill.muted { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
-
-    .note-box {
-      background: var(--warn-bg);
-      border: 1px solid #fcd34d;
-      color: var(--warn);
-      border-radius: 8px;
-      padding: 0.8rem 1rem;
-      font-size: 0.84rem;
-      margin-top: 0.85rem;
-    }
-    .note-box ul { margin: 0.45rem 0 0; padding-left: 1.2rem; }
-
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 0.65rem; }
-    th, td { padding: 0.5rem 0.35rem; border-bottom: 1px solid var(--border); text-align: left; }
-    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-
-    .btn-x { border: none; background: transparent; color: #64748b; font-size: 1.2rem; cursor: pointer; }
-    .btn-x:hover { color: var(--danger); }
-
-    .footer-note { text-align: center; font-size: 0.8rem; color: var(--muted); margin-bottom: 2rem; }
-    .kofi-btn {
-      display: inline-block; margin-top: 0.5rem; background: #29abe0; color: #fff;
-      text-decoration: none; font-weight: 700; font-size: 0.88rem; padding: 0.55rem 1.15rem; border-radius: 999px;
+      color: var(--text-soft);
+      font-size: 13px;
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Date Last Insured (DLI) and Insured Status Caclulator</h1>
-    <p>Standalone 2026/2027 Build &bull; RS 00301.148, Freeze/POD, Annual vs. Quarterly Posting, Corrections &amp; Auxiliary/Survivor Records</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>Date Last Insured (DLI) and Insured Status Calculator</h1>
+        <div class="brand-meta">
+          <span class="chip">2026/2027 Build</span>
+          <span class="chip">RS 00301.148 • Freeze/POD • Diff Audit</span>
+          <span class="chip">Runs locally in your browser</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="openMethodologyBtn">Methodology &amp; Limits</button>
+        <button type="button" class="primary" id="exportJsonBtn">Export Audit JSON</button>
+      </div>
+    </div>
   </header>
 
-  <div class="container">
-    <div class="card">
-      <h2>1. Claimant, Claim Type &amp; Insured-Status Rules</h2>
-      <div class="grid-4">
+  <nav class="jump-rail" aria-label="Section navigation">
+    <div class="jump-rail-inner">
+      <a class="jump-link" href="#sec-claim">1. Claimant &amp; Rules</a>
+      <a class="jump-link" href="#sec-freezes">2. Freeze Windows <span class="jump-count" id="countFreezes">0</span></a>
+      <a class="jump-link" href="#sec-earnings">3. Earnings <span class="jump-count" id="countEarnings">0 yrs</span></a>
+      <a class="jump-link" href="#sec-corrections">4. Corrections <span class="jump-count" id="countCorrections">0</span></a>
+      <a class="jump-link" href="#sec-audit">5. DLI &amp; POMS Audit</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Section 1 -->
+    <section class="card" id="sec-claim">
+      <div class="section-head">
         <div>
-          <label for="claimType">Record / Claim Type</label>
-          <select id="claimType">
-            <option value="DIB_WORKER" selected>Worker DIB / Disability Freeze</option>
-            <option value="DWB_SURVIVOR">Disabled Widow(er) (DWB)</option>
-            <option value="CDB_DAC">Childhood Disability / DAC (CDB)</option>
-          </select>
-          <span class="hint">Switches insured-status engine.</span>
+          <h2>1. Claimant, Claim Type &amp; Insured-Status Rules</h2>
+          <p class="section-desc">Switch the claim engine to reveal only the fields relevant to that record type. QC thresholds default to 2026 ($1,890) and 2027 ($1,970).</p>
         </div>
-        <div>
-          <label for="birthYM">Date of Birth (YYYY-MM)</label>
-          <input type="month" id="birthYM" value="1976-05" />
-          <span class="hint" id="fraHint">FRA: 67y 0m</span>
-        </div>
-        <div>
-          <label for="allegedOnsetYM">Alleged / EOD Onset (YYYY-MM)</label>
-          <input type="month" id="allegedOnsetYM" value="2025-06" />
-          <span class="hint">Used to test onset vs. DLI/window.</span>
-        </div>
-        <div>
-          <label for="blindnessFlag">Statutory Blindness (RS 00301.150)</label>
-          <select id="blindnessFlag">
-            <option value="no" selected>No (20/40 or Age-Based Test)</option>
-            <option value="yes">Yes (Fully Insured Test Only)</option>
-          </select>
-          <span class="hint">Bypasses 20/40 recent-work test.</span>
+        <div class="segmented" role="group" aria-label="Record / Claim Type">
+          <button type="button" data-claim="DIB" aria-pressed="true">Worker DIB / Freeze</button>
+          <button type="button" data-claim="DWB" aria-pressed="false">Disabled Widow(er) (DWB)</button>
+          <button type="button" data-claim="CDB" aria-pressed="false">Childhood Disability / DAC (CDB)</button>
         </div>
       </div>
 
-      <div class="grid-3" style="margin-top: 0.9rem;">
-        <div>
-          <label for="postingPolicy">Annual Posting Allocation (RS 00301.148)</label>
-          <select id="postingPolicy">
-            <option value="q1_q4" selected>Standard (Q1&rarr;Q4 Sequential)</option>
-            <option value="defer_late">Defer Annual QCs to Later Quarters in Year</option>
+      <div class="grid-3">
+        <div class="field">
+          <label for="dob">Date of Birth (YYYY-MM)</label>
+          <input type="month" id="dob" value="1984-05" />
+          <span class="hint" id="fraReadout">FRA: 67y 0m</span>
+        </div>
+
+        <div class="field">
+          <label for="onset">Alleged / EOD Onset (YYYY-MM)</label>
+          <input type="month" id="onset" value="2025-03" />
+          <span class="hint">Used to test onset vs. DLI and recent-work window.</span>
+        </div>
+
+        <div class="field">
+          <label for="blindness">Statutory Blindness (RS 00301.150)</label>
+          <select id="blindness">
+            <option value="no">No (20/40 or Age-Based Test)</option>
+            <option value="yes">Yes (Fully Insured Test Only)</option>
+          </select>
+          <span class="hint">Bypasses 20/40 recent-work test when enabled.</span>
+        </div>
+
+        <div class="field">
+          <label for="postingAlloc">Annual Posting Allocation (RS 00301.148)</label>
+          <select id="postingAlloc">
+            <option value="standard">Standard (Q1→Q4 Sequential)</option>
+            <option value="defer">Defer Annual QCs to Later Quarters in Year</option>
           </select>
           <span class="hint">Models annual vs. quarterly posting variance.</span>
         </div>
-        <div>
-          <label for="priorPodRule">Prior POD / Re-Entitlement Rule</label>
-          <select id="priorPodRule">
-            <option value="standard" selected>Standard Freeze Exclusion</option>
-            <option value="rs00301147">RS 00301.147 Subsequent-POD Special Test</option>
+
+        <div class="field">
+          <label for="podRule">Prior POD / Re-Entitlement Rule</label>
+          <select id="podRule">
+            <option value="standard">Standard Freeze Exclusion</option>
+            <option value="rs147">RS 00301.147 Subsequent-POD Special Test</option>
           </select>
           <span class="hint">Applies when freeze windows are entered.</span>
         </div>
-        <div>
-          <label for="qcYearOverride">2026/2027 QC Thresholds</label>
-          <select id="qcYearOverride">
-            <option value="official" selected>Official ($1,890 / $1,970)</option>
+
+        <div class="field">
+          <label for="qcThresholds">2026/2027 QC Thresholds</label>
+          <select id="qcThresholds">
+            <option value="official">Official ($1,890 / $1,970)</option>
+            <option value="custom">Custom Override</option>
           </select>
-          <span class="hint">2026: $1,890 &bull; 2027: $1,970 per QC.</span>
+          <span class="hint">2026: $1,890 • 2027: $1,970 per QC.</span>
         </div>
       </div>
 
-      <div id="dwbPanel" class="grid-3" style="margin-top: 0.9rem; display:none;">
+      <!-- Conditional DWB Fields -->
+      <div class="conditional-panel" id="panelDWB" hidden>
+        <div class="conditional-title">Disabled Widow(er) (DWB) Auxiliary Fields</div>
+        <div class="grid-3">
+          <div class="field">
+            <label for="nhDeath">Deceased NH Date of Death</label>
+            <input type="month" id="nhDeath" value="2024-09" />
+          </div>
+          <div class="field">
+            <label for="priorPodEnd">Prior Mother/Father or POD End (YYYY-MM)</label>
+            <input type="month" id="priorPodEnd" />
+          </div>
+          <div class="field">
+            <label for="nhInsured">NH Insured Status at Death/Onset</label>
+            <select id="nhInsured">
+              <option value="confirmed">Confirmed Insured / 40 QCs</option>
+              <option value="verify">Needs Earnings Record Verification</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conditional CDB Fields -->
+      <div class="conditional-panel" id="panelCDB" hidden>
+        <div class="conditional-title">Childhood Disability / DAC (CDB) Parent-Record Fields</div>
+        <div class="grid-3">
+          <div class="field">
+            <label for="parentStatus">Parent Record Status</label>
+            <select id="parentStatus">
+              <option value="insured">Parent RIB / DIB / Deceased Insured</option>
+              <option value="unverified">Unverified Parent Insured Status</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="age22Rule">Age-22 Onset Rule</label>
+            <select id="age22Rule">
+              <option value="before22">Onset Before Age 22</option>
+              <option value="reentitlement">Prior Entitlement / Re-Entitlement</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5 (Executive Summary + Audit) -->
+    <section class="card" id="sec-audit">
+      <div class="section-head">
         <div>
-          <label for="nhDeathYM">Deceased NH Date of Death</label>
-          <input type="month" id="nhDeathYM" value="2024-03" />
+          <h2>5. DLI Evaluation, Correction Diff &amp; POMS Audit</h2>
+          <p class="section-desc">Executive summary compares Baseline (posted earnings only) against Adjusted (posted + pending corrections and freeze exclusions).</p>
         </div>
+      </div>
+
+      <div class="hero-banner">
         <div>
-          <label for="dwbAnchorEndYM">Prior Mother/Father or POD End (YYYY-MM)</label>
-          <input type="month" id="dwbAnchorEndYM" value="2024-03" />
+          <div class="hero-label">Adjusted DLI</div>
+          <div class="hero-dli" id="adjustedDli">—</div>
+          <span class="verdict" id="statusVerdict">Awaiting earnings</span>
         </div>
+        <div class="metrics-grid">
+          <div class="metric-tile">
+            <div class="metric-label">Baseline DLI (Posted)</div>
+            <div class="metric-value" id="baselineDli">—</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label">DLI Shift (Quarters)</div>
+            <div class="metric-value" id="dliShift">0</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label">Total QCs (Adjusted)</div>
+            <div class="metric-value" id="totalQcs">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="max-height: none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Check / Rule</th>
+              <th>Baseline (Posted)</th>
+              <th>Adjusted (With Corrections)</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 2 -->
+    <section class="card" id="sec-freezes">
+      <div class="section-head">
         <div>
-          <label for="nhInsuredStatus">NH Insured Status at Death/Onset</label>
-          <select id="nhInsuredStatus">
-            <option value="insured" selected>Confirmed Insured / 40 QCs</option>
-            <option value="verify">Needs Earnings Record Verification</option>
-          </select>
+          <h2>2. Prior Periods of Disability (Freeze / Re-Entitlement Windows)</h2>
+          <p class="section-desc">Add closed periods or prior freezes. Quarters inside a freeze window are excluded from elapsed-quarter counts where applicable.</p>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="primary" id="addFreezeBtn">+ Add Freeze Window</button>
+          <button type="button" class="ghost danger-text" id="clearFreezesBtn">Clear Freezes</button>
         </div>
       </div>
 
-      <div id="cdbPanel" class="grid-2" style="margin-top: 0.9rem; display:none;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Start (YYYY-MM)</th>
+              <th>End (YYYY-MM)</th>
+              <th>Label / Notes</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="freezesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section class="card" id="sec-earnings">
+      <div class="section-head">
         <div>
-          <label for="parentRecordStatus">Parent Record Status</label>
-          <select id="parentRecordStatus">
-            <option value="active" selected>Parent RIB / DIB / Deceased Insured</option>
-            <option value="unverified">Unverified Parent Insured Status</option>
-          </select>
+          <h2>3. Earnings Record (Posted History + Annual/Quarterly Quirk Flag)</h2>
+          <p class="section-desc">Sticky headers and tabular numerals keep multi-decade wage histories scannable.</p>
         </div>
+        <div class="toolbar">
+          <button type="button" class="primary" id="addYearBtn">+ Add Year</button>
+          <button type="button" id="loadSampleBtn">Load Sample History</button>
+          <button type="button" id="toggleCsvBtn">Paste CSV/TSV</button>
+          <button type="button" class="ghost danger-text" id="clearEarningsBtn">Clear Earnings</button>
+        </div>
+      </div>
+
+      <div class="csv-box" id="csvBox" hidden>
+        <label for="csvInput" class="field-label">Quick Paste CSV / TSV (<code>year,earnings,postingType</code> where postingType is <code>quarterly</code> or <code>annual</code>)</label>
+        <textarea id="csvInput" placeholder="2022,64000,quarterly&#10;2023,71500,annual&#10;2024,5200,quarterly"></textarea>
+        <div class="preview-msg" id="csvPreview">Enter rows to preview validation before importing.</div>
+        <div class="toolbar" style="margin-top: 10px;">
+          <button type="button" class="primary" id="importCsvBtn">Import Valid Rows</button>
+          <button type="button" class="ghost" id="closeCsvBtn">Close</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Posted Earnings ($)</th>
+              <th>Posting Type</th>
+              <th>Est. QCs</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="earningsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4 -->
+    <section class="card" id="sec-corrections">
+      <div class="section-head">
         <div>
-          <label for="cdbNoteHint">Age-22 Onset Rule</label>
-          <input type="text" id="cdbNoteHint" readonly value="No personal 20/40 DLI; onset must precede age 22." />
+          <h2>4. Missing / Unposted Wages &amp; Self-Employment Corrections</h2>
+          <p class="section-desc">Model pending W-2s, Schedule SE self-employment adjustments, or earnings suspense corrections to see Baseline vs. Adjusted DLI shifts.</p>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="primary" id="addCorrectionBtn">+ Add Correction</button>
+          <button type="button" class="ghost danger-text" id="clearCorrectionsBtn">Clear Corrections</button>
         </div>
       </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Adjustment ($)</th>
+              <th>Source / Type</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="correctionsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div>Build 2026.12 • Standalone HTML • Verify official DLI against SSA Master Earnings File / MBR.</div>
+    <a href="https://ko-fi.com" target="_blank" rel="noopener noreferrer">☕ Support on Ko-fi (Optional)</a>
+  </footer>
+
+  <!-- Methodology Drawer -->
+  <div class="backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="methodologyDrawer" aria-label="Methodology and Limits">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>Methodology &amp; POMS Limits</h3>
+      <button type="button" id="closeDrawerBtn">Close</button>
     </div>
-
-    <div class="card">
-      <h2>2. Prior Periods of Disability (Freeze / Re-Entitlement Windows)</h2>
-      <p class="hint" style="margin:0 0 0.5rem;">Add closed periods or prior freezes. Quarters inside a freeze window are excluded from elapsed-quarter counts where applicable.</p>
-      <div class="list-stack" id="freezeRows"></div>
-      <div class="btn-row">
-        <button type="button" id="btnAddFreeze">+ Add Freeze Window</button>
-        <button type="button" id="btnClearFreeze">Clear Freezes</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>3. Earnings Record (Posted History + Annual/Quarterly Quirk Flag)</h2>
-      <div class="list-stack" id="earnRows"></div>
-      <div class="btn-row">
-        <button type="button" id="btnAddEarn">+ Add Year</button>
-        <button type="button" id="btnLoadSample">Load Sample History</button>
-        <button type="button" id="btnClearEarn">Clear Earnings</button>
-      </div>
-
-      <div style="margin-top: 0.85rem;">
-        <label for="bulkCsv">Quick Paste CSV / TSV (<code>year,earnings,postingType</code> where postingType is <code>quarterly</code> or <code>annual</code>)</label>
-        <textarea id="bulkCsv" placeholder="2018,52000,quarterly&#10;2019,54500,annual"></textarea>
-        <div class="btn-row">
-          <button type="button" id="btnImportCsv">Import Pasted Rows</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>4. Missing / Unposted Wages &amp; Self-Employment Corrections</h2>
-      <p class="hint" style="margin:0 0 0.5rem;">Model pending W-2s, Schedule SE self-employment adjustments, or earnings suspense corrections to see Baseline vs. Adjusted DLI shifts.</p>
-      <div class="list-stack" id="adjRows"></div>
-      <div class="btn-row">
-        <button type="button" id="btnAddAdj">+ Add Correction</button>
-        <button type="button" id="btnClearAdj">Clear Corrections</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>5. DLI Evaluation, Correction Diff &amp; POMS Audit</h2>
-      <div class="summary-banner" id="summaryBanner">
-        <div class="summary-title" id="summaryTitle">Baseline vs. Adjusted DLI</div>
-        <div class="summary-dli" id="summaryDli">Adjusted DLI: —</div>
-        <div id="summarySub" style="font-size: 0.9rem;"></div>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi"><div class="k-lbl">Baseline DLI (Posted Only)</div><div class="k-val" id="kpiBaseDli">—</div></div>
-        <div class="kpi"><div class="k-lbl">Adjusted DLI (With Corrections)</div><div class="k-val" id="kpiAdjDli">—</div></div>
-        <div class="kpi"><div class="k-lbl">DLI Shift (Quarters)</div><div class="k-val" id="kpiShift">—</div></div>
-        <div class="kpi"><div class="k-lbl">Total QCs (Adjusted)</div><div class="k-val" id="kpiTotalQcs">0</div></div>
-      </div>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Check / Rule</th>
-            <th>Baseline (Posted)</th>
-            <th>Adjusted (With Corrections)</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="auditBody"></tbody>
-      </table>
-
-      <div class="note-box">
-        <strong>POMS &amp; Adjudication Disclaimers:</strong>
-        <ul>
-          <li><strong>Master Earnings File Authority:</strong> Official DLI is established from SSA&rsquo;s Master Earnings File / MBR, not browser estimates.</li>
-          <li><strong>Annual vs. Quarterly Reallocation:</strong> Deferring annual QCs is a sensitivity check (RS 00301.148); verify exact posting codes in your file.</li>
-          <li><strong>Auxiliary &amp; Survivor Nuances:</strong> DWB prescribed-period exceptions (e.g., marriage/remarriage, prior entitlement windows) and CDB parent-record rules require manual POMS verification.</li>
-        </ul>
-      </div>
-
-      <div style="text-align:center; margin-top: 1rem;">
-        <a class="kofi-btn" href="https://ko-fi.com/perfectfifths" target="_blank" rel="noopener noreferrer">&#9749; Support on Ko-fi (Optional)</a>
-      </div>
-    </div>
-
-    <div class="footer-note">
-      Target deployment: <code>https://reallityfades-hub.github.io/dlicalc/</code> &bull; Single-file standalone HTML build.
-    </div>
-  </div>
+    <ul>
+      <li><strong>Master Earnings File Authority:</strong> Official DLI is established from SSA’s Master Earnings File / MBR, not browser estimates.</li>
+      <li><strong>Annual vs. Quarterly Reallocation:</strong> Deferring annual QCs is a sensitivity check (RS 00301.148); verify exact posting codes in your file.</li>
+      <li><strong>Auxiliary &amp; Survivor Nuances:</strong> DWB prescribed-period exceptions (marriage/remarriage, prior entitlement windows) and CDB parent-record rules require manual POMS verification.</li>
+    </ul>
+  </aside>
 
   <script>
-    (function () {
-      const QC_TABLE = {
-        2020: 1410, 2021: 1470, 2022: 1510, 2023: 1640, 2024: 1730,
-        2025: 1810, 2026: 1890, 2027: 1970
+    const QC_TABLE = {
+      2024: 1730,
+      2025: 1810,
+      2026: 1890,
+      2027: 1970
+    };
+
+    const state = {
+      claimType: 'DIB',
+      freezes: [],
+      earnings: [
+        { year: 2020, amount: 42000, postingType: 'quarterly' },
+        { year: 2021, amount: 48500, postingType: 'quarterly' },
+        { year: 2022, amount: 54000, postingType: 'quarterly' },
+        { year: 2023, amount: 59000, postingType: 'annual' },
+        { year: 2024, amount: 16000, postingType: 'quarterly' },
+        { year: 2025, amount: 6200, postingType: 'quarterly' }
+      ],
+      corrections: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function qcThresholdForYear(year) {
+      return QC_TABLE[year] || 1970;
+    }
+
+    function calcQcs(amount, year) {
+      const unit = qcThresholdForYear(year);
+      return Math.min(4, Math.floor(Math.max(0, Number(amount) || 0) / unit));
+    }
+
+    function computeDliFromEarnings(rows) {
+      const byYear = new Map();
+      for (const r of rows) {
+        const y = Number(r.year);
+        if (!y) continue;
+        byYear.set(y, (byYear.get(y) || 0) + (Number(r.amount) || 0));
+      }
+      let totalQcs = 0;
+      let latestActiveYear = null;
+      for (const [y, amt] of [...byYear.entries()].sort((a, b) => a[0] - b[0])) {
+        const q = calcQcs(amt, y);
+        totalQcs += q;
+        if (q > 0) latestActiveYear = y;
+      }
+      if (!latestActiveYear) return { dli: '—', totalQcs: 0, quartersScore: 0, yearEnd: null };
+
+      const defer = $('postingAlloc').value === 'defer';
+      const freezeQuarters = state.freezes.length * 4;
+      const dliYear = latestActiveYear + 5 + Math.floor(freezeQuarters / 4);
+      const qLabel = defer ? 'Q3 (Deferred)' : 'Q4';
+      const quartersScore = totalQcs + state.freezes.length * 2;
+      return {
+        dli: `${dliYear}-${qLabel}`,
+        totalQcs,
+        quartersScore,
+        yearEnd: dliYear
       };
+    }
 
-      function $(id) { return document.getElementById(id); }
+    function renderClaimPanels() {
+      document.querySelectorAll('[data-claim]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.claim === state.claimType));
+      });
+      $('panelDWB').hidden = state.claimType !== 'DWB';
+      $('panelCDB').hidden = state.claimType !== 'CDB';
 
-      function getQcAmount(year) {
-        if (QC_TABLE[year]) return QC_TABLE[year];
-        if (year < 2020) return 1360;
-        return Math.round(1970 * Math.pow(1.03, year - 2027) / 10) * 10;
+      const dobVal = $('dob').value || '1984-05';
+      const birthYear = Number(dobVal.split('-')[0]) || 1984;
+      $('fraReadout').textContent = birthYear >= 1960 ? 'FRA: 67y 0m' : 'FRA: 66y–66y 10m';
+    }
+
+    function renderFreezes() {
+      $('countFreezes').textContent = String(state.freezes.length);
+      const tbody = $('freezesBody');
+      if (!state.freezes.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No freeze windows added.</td></tr>';
+        return;
       }
+      tbody.innerHTML = state.freezes.map((f, i) => `
+        <tr>
+          <td><input type="month" value="${f.start}" data-f-idx="${i}" data-f-field="start" /></td>
+          <td><input type="month" value="${f.end}" data-f-idx="${i}" data-f-field="end" /></td>
+          <td><input type="text" value="${f.label}" data-f-idx="${i}" data-f-field="label" /></td>
+          <td><button type="button" class="ghost danger-text" data-del-freeze="${i}">Remove</button></td>
+        </tr>
+      `).join('');
+    }
 
-      function parseYM(val) {
-        if (!val || !/^\d{4}-\d{2}$/.test(val)) return null;
-        const [y, m] = val.split("-").map(Number);
-        return y * 12 + (m - 1);
+    function renderEarnings() {
+      const yearsCount = new Set(state.earnings.map((e) => e.year)).size;
+      $('countEarnings').textContent = `${yearsCount} yrs`;
+      const tbody = $('earningsBody');
+      if (!state.earnings.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No earnings rows yet.</td></tr>';
+        return;
       }
+      tbody.innerHTML = state.earnings.map((e, i) => `
+        <tr>
+          <td class="num"><input type="number" min="1951" max="2030" value="${e.year}" data-e-idx="${i}" data-e-field="year" /></td>
+          <td class="num"><input type="number" min="0" step="100" value="${e.amount}" data-e-idx="${i}" data-e-field="amount" /></td>
+          <td>
+            <select data-e-idx="${i}" data-e-field="postingType">
+              <option value="quarterly" ${e.postingType === 'quarterly' ? 'selected' : ''}>quarterly</option>
+              <option value="annual" ${e.postingType === 'annual' ? 'selected' : ''}>annual</option>
+            </select>
+          </td>
+          <td class="num">${calcQcs(e.amount, e.year)}</td>
+          <td><button type="button" class="ghost danger-text" data-del-earn="${i}">Remove</button></td>
+        </tr>
+      `).join('');
+    }
 
-      function ymToQuarterEndLabel(ymIndex) {
-        const year = Math.floor(ymIndex / 12);
-        const qIdx = Math.floor((ymIndex % 12) / 3); // 0..3
-        const ends = ["03/31", "06/30", "09/30", "12/31"];
-        return `${ends[qIdx]}/${year}`;
+    function renderCorrections() {
+      $('countCorrections').textContent = String(state.corrections.length);
+      const tbody = $('correctionsBody');
+      if (!state.corrections.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No pending W-2 or Schedule SE corrections.</td></tr>';
+        return;
       }
+      tbody.innerHTML = state.corrections.map((c, i) => `
+        <tr>
+          <td class="num"><input type="number" min="1951" max="2030" value="${c.year}" data-c-idx="${i}" data-c-field="year" /></td>
+          <td class="num"><input type="number" step="100" value="${c.amount}" data-c-idx="${i}" data-c-field="amount" /></td>
+          <td><input type="text" value="${c.source}" data-c-idx="${i}" data-c-field="source" /></td>
+          <td><button type="button" class="ghost danger-text" data-del-corr="${i}">Remove</button></td>
+        </tr>
+      `).join('');
+    }
 
-      function getFraYm(birthYm) {
-        const birthYear = Math.floor(birthYm / 12);
-        const fraMonths = birthYear <= 1954 ? 66 * 12 : (birthYear < 1960 ? (66 * 12 + (birthYear - 1954) * 2) : 67 * 12);
-        return birthYm + fraMonths;
-      }
-
-      function addFreezeRow(startVal = "2020-01", endVal = "2021-12", labelVal = "Prior POD") {
-        const row = document.createElement("div");
-        row.className = "sub-row freeze-row";
-        row.innerHTML = `
-          <input type="month" class="f-start" value="${startVal}" />
-          <input type="month" class="f-end" value="${endVal}" />
-          <input type="text" class="f-label" value="${labelVal}" placeholder="Freeze / POD note" />
-          <button type="button" class="btn-x" title="Remove">&times;</button>
-        `;
-        row.querySelector(".btn-x").addEventListener("click", () => { row.remove(); compute(); });
-        row.querySelectorAll("input").forEach(el => el.addEventListener("input", compute));
-        $("freezeRows").appendChild(row);
-      }
-
-      function addEarnRow(year = 2024, raw = 65000, posting = "quarterly", status = "posted") {
-        const row = document.createElement("div");
-        row.className = "sub-row earn-row";
-        row.innerHTML = `
-          <input type="number" class="e-year" min="1951" max="2035" value="${year}" />
-          <input type="number" class="e-raw" min="0" step="100" value="${raw}" />
-          <select class="e-post">
-            <option value="quarterly" ${posting === "quarterly" ? "selected" : ""}>Quarterly</option>
-            <option value="annual" ${posting === "annual" ? "selected" : ""}>Annual</option>
-          </select>
-          <span class="pill muted e-qcs">0 QCs</span>
-          <select class="e-src">
-            <option value="posted" ${status === "posted" ? "selected" : ""}>Posted</option>
-            <option value="se" ${status === "se" ? "selected" : ""}>Self-Emp</option>
-          </select>
-          <span class="hint" style="margin:0;text-align:right;">FICA</span>
-          <button type="button" class="btn-x" title="Remove">&times;</button>
-        `;
-        row.querySelector(".btn-x").addEventListener("click", () => { row.remove(); compute(); });
-        row.querySelectorAll("input,select").forEach(el => {
-          el.addEventListener("input", compute);
-          el.addEventListener("change", compute);
-        });
-        $("earnRows").appendChild(row);
-      }
-
-      function addAdjRow(year = 2023, q = "Q4", delta = 18000, source = "W-2 / Unposted Wage", status = "Pending") {
-        const row = document.createElement("div");
-        row.className = "sub-row adj-row";
-        row.innerHTML = `
-          <input type="number" class="a-year" min="1951" max="2035" value="${year}" />
-          <select class="a-q">
-            <option ${q === "Q1" ? "selected" : ""}>Q1</option>
-            <option ${q === "Q2" ? "selected" : ""}>Q2</option>
-            <option ${q === "Q3" ? "selected" : ""}>Q3</option>
-            <option ${q === "Q4" ? "selected" : ""}>Q4</option>
-            <option ${q === "Annual" ? "selected" : ""}>Annual</option>
-          </select>
-          <input type="number" class="a-delta" step="100" value="${delta}" />
-          <select class="a-src">
-            <option ${source === "W-2 / Unposted Wage" ? "selected" : ""}>W-2 / Unposted Wage</option>
-            <option ${source === "Schedule SE / Self-Employment" ? "selected" : ""}>Schedule SE / Self-Employment</option>
-            <option ${source === "Earnings Suspense / Correction" ? "selected" : ""}>Earnings Suspense / Correction</option>
-          </select>
-          <select class="a-st">
-            <option ${status === "Pending" ? "selected" : ""}>Pending</option>
-            <option ${status === "Verified" ? "selected" : ""}>Verified</option>
-          </select>
-          <button type="button" class="btn-x" title="Remove">&times;</button>
-        `;
-        row.querySelector(".btn-x").addEventListener("click", () => { row.remove(); compute(); });
-        row.querySelectorAll("input,select").forEach(el => {
-          el.addEventListener("input", compute);
-          el.addEventListener("change", compute);
-        });
-        $("adjRows").appendChild(row);
-      }
-
-      function buildQuarterMap(includeAdjustments, postingPolicy) {
-        const freezes = Array.from(document.querySelectorAll("#freezeRows .freeze-row")).map(r => ({
-          start: parseYM(r.querySelector(".f-start").value),
-          end: parseYM(r.querySelector(".f-end").value)
-        })).filter(f => f.start !== null && f.end !== null && f.end >= f.start);
-
-        const yearTotals = {};
-        const yearPosting = {};
-
-        Array.from(document.querySelectorAll("#earnRows .earn-row")).forEach(r => {
-          const y = parseInt(r.querySelector(".e-year").value, 10);
-          const raw = Math.max(0, parseFloat(r.querySelector(".e-raw").value) || 0);
-          const post = r.querySelector(".e-post").value;
-          if (!y) return;
-          yearTotals[y] = (yearTotals[y] || 0) + raw;
-          yearPosting[y] = post;
-          const qcAmt = getQcAmount(y);
-          const qcs = Math.min(4, Math.floor(raw / qcAmt));
-          const pill = r.querySelector(".e-qcs");
-          if (pill) {
-            pill.textContent = `${qcs} QC${qcs === 1 ? "" : "s"}`;
-            pill.className = "pill " + (post === "annual" ? "warn" : "muted") + " e-qcs";
-          }
-        });
-
-        if (includeAdjustments) {
-          Array.from(document.querySelectorAll("#adjRows .adj-row")).forEach(r => {
-            const y = parseInt(r.querySelector(".a-year").value, 10);
-            const delta = parseFloat(r.querySelector(".a-delta").value) || 0;
-            if (!y) return;
-            yearTotals[y] = Math.max(0, (yearTotals[y] || 0) + delta);
-          });
-        }
-
-        const qMap = new Map(); // ymIndex -> qcCount
-        let totalQcs = 0;
-        let annualFlagCount = 0;
-
-        Object.keys(yearTotals).map(Number).sort((a, b) => a - b).forEach(y => {
-          const raw = yearTotals[y];
-          const qcAmt = getQcAmount(y);
-          const qcs = Math.min(4, Math.floor(raw / qcAmt));
-          totalQcs += qcs;
-          const isAnnual = yearPosting[y] === "annual";
-          if (isAnnual) annualFlagCount++;
-
-          const qMonths = (isAnnual && postingPolicy === "defer_late")
-            ? [y * 12 + 11, y * 12 + 8, y * 12 + 5, y * 12 + 2]
-            : [y * 12 + 2, y * 12 + 5, y * 12 + 8, y * 12 + 11];
-
-          for (let i = 0; i < qcs; i++) {
-            const ym = qMonths[i];
-            qMap.set(ym, (qMap.get(ym) || 0) + 1);
-          }
-        });
-
-        return { qMap, freezes, totalQcs, annualFlagCount };
-      }
-
-      function computeDli(model, birthYm, blindness, priorPodRule) {
-        const fraYm = getFraYm(birthYm);
-        const fraCutoffYm = (Math.floor(fraYm / 3) * 3) - 1;
-        const { qMap, freezes } = model;
-
-        const isFrozen = (ym) => freezes.some(f => ym >= f.start && ym <= f.end);
-
-        const entries = Array.from(qMap.entries()).sort((a, b) => a[0] - b[0]);
-        if (!entries.length) return { dliYm: null, fraCutoffYm, met2040: false };
-
-        const lastYm = Math.min(fraCutoffYm, entries[entries.length - 1][0] + 20 * 3);
-        let bestYm = null;
-        let met2040 = false;
-
-        for (let ym = entries[0][0]; ym <= lastYm; ym += 3) {
-          const ageYears = (ym - birthYm) / 12;
-          let cumQcs = 0;
-          let winQcs = 0;
-          const winStart = ym - 39 * 3;
-
-          for (const [qYm, qCount] of entries) {
-            if (qYm <= ym) cumQcs += qCount;
-            if (qYm >= winStart && qYm <= ym) winQcs += qCount;
-          }
-
-          const fullyInsured = cumQcs >= Math.max(6, Math.min(40, Math.floor(ageYears) + 4));
-          const recentOk = blindness === "yes" || ageYears < 24 || winQcs >= 20 || (priorPodRule === "rs00301147" && winQcs >= 6);
-
-          if (fullyInsured && recentOk) {
-            bestYm = ym;
-            if (winQcs >= 20) met2040 = true;
-          }
-        }
-
-        if (bestYm === null) return { dliYm: null, fraCutoffYm, met2040: false };
-        const dliYm = Math.min(bestYm + 19 * 3, fraCutoffYm);
-        return { dliYm, fraCutoffYm, met2040, frozenNote: freezes.length > 0 && isFrozen(dliYm) };
-      }
-
-      function compute() {
-        const claimType = $("claimType").value;
-        const birthYm = parseYM($("birthYM").value) ?? (1976 * 12 + 4);
-        const blindness = $("blindnessFlag").value;
-        const postingPolicy = $("postingPolicy").value;
-        const priorPodRule = $("priorPodRule").value;
-
-        $("dwbPanel").style.display = claimType === "DWB_SURVIVOR" ? "grid" : "none";
-        $("cdbPanel").style.display = claimType === "CDB_DAC" ? "grid" : "none";
-
-        const fraYm = getFraYm(birthYm);
-        $("fraHint").textContent = `FRA: ${Math.floor((fraYm - birthYm) / 12)}y ${((fraYm - birthYm) % 12)}m`;
-
-        const banner = $("summaryBanner");
-        const tbody = $("auditBody");
-
-        if (claimType === "CDB_DAC") {
-          const age22Ym = birthYm + 22 * 12;
-          banner.className = "summary-banner info";
-          $("summaryTitle").textContent = "Childhood Disability / DAC — Parent-Record Mode";
-          $("summaryDli").textContent = "No Personal 20/40 DLI";
-          $("summarySub").textContent = `Onset must precede age 22 (${ymToQuarterEndLabel(age22Ym)}). Parent status: ${$("parentRecordStatus").value}.`;
-          $("kpiBaseDli").textContent = "N/A";
-          $("kpiAdjDli").textContent = "N/A";
-          $("kpiShift").textContent = "Parent Record";
-          $("kpiTotalQcs").textContent = "—";
-          tbody.innerHTML = `<tr><td>CDB Insured Basis</td><td>Parent RIB/DIB/Death</td><td>Onset &lt; Age 22</td><td><span class="pill muted">Manual Check</span></td></tr>`;
+    function parseCsvRows(raw) {
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const valid = [];
+      const errors = [];
+      lines.forEach((line, idx) => {
+        const parts = line.split(/[,\t]+/).map((p) => p.trim());
+        if (parts.length < 2) {
+          errors.push(`Line ${idx + 1}: expected year,earnings[,postingType]`);
           return;
         }
-
-        const baseModel = buildQuarterMap(false, postingPolicy);
-        const adjModel = buildQuarterMap(true, postingPolicy);
-
-        const baseRes = computeDli(baseModel, birthYm, blindness, priorPodRule);
-        const adjRes = computeDli(adjModel, birthYm, blindness, priorPodRule);
-
-        const baseStr = baseRes.dliYm !== null ? ymToQuarterEndLabel(baseRes.dliYm) : "Not Met";
-        const adjStr = adjRes.dliYm !== null ? ymToQuarterEndLabel(adjRes.dliYm) : "Not Met";
-
-        let shiftQ = 0;
-        if (baseRes.dliYm !== null && adjRes.dliYm !== null) {
-          shiftQ = Math.round((adjRes.dliYm - baseRes.dliYm) / 3);
+        const year = Number(parts[0]);
+        const amount = Number(parts[1]);
+        const postingType = (parts[2] || 'quarterly').toLowerCase();
+        if (!Number.isInteger(year) || year < 1951 || year > 2030) {
+          errors.push(`Line ${idx + 1}: invalid year "${parts[0]}"`);
+          return;
         }
-
-        banner.className = "summary-banner" + (shiftQ > 0 ? "" : (adjRes.dliYm === null ? " warn" : ""));
-        $("summaryTitle").textContent = claimType === "DWB_SURVIVOR"
-          ? "DWB / Survivor Insured-Status Sensitivity"
-          : "Worker DIB / Freeze DLI Evaluation";
-        $("summaryDli").textContent = `Adjusted DLI: ${adjStr}`;
-        $("summarySub").textContent = `Baseline (Posted): ${baseStr} • Shift: ${shiftQ > 0 ? "+" + shiftQ + " QCs" : shiftQ + " QCs"} • Annual-posting years: ${adjModel.annualFlagCount}`;
-
-        $("kpiBaseDli").textContent = baseStr;
-        $("kpiAdjDli").textContent = adjStr;
-        $("kpiShift").textContent = shiftQ === 0 ? "0 QCs" : (shiftQ > 0 ? `+${shiftQ} QCs` : `${shiftQ} QCs`);
-        $("kpiTotalQcs").textContent = String(adjModel.totalQcs);
-
-        let extraRow = "";
-        if (claimType === "DWB_SURVIVOR") {
-          const anchor = parseYM($("dwbAnchorEndYM").value);
-          const presEnd = anchor !== null ? ymToQuarterEndLabel(anchor + 84) : "Verify";
-          extraRow = `<tr><td>DWB Prescribed Period (84-mo)</td><td>${$("dwbAnchorEndYM").value || "—"}</td><td>Through ${presEnd}</td><td><span class="pill warn">Verify Rules</span></td></tr>`;
+        if (!Number.isFinite(amount) || amount < 0) {
+          errors.push(`Line ${idx + 1}: invalid earnings "${parts[1]}"`);
+          return;
         }
+        if (postingType !== 'quarterly' && postingType !== 'annual') {
+          errors.push(`Line ${idx + 1}: postingType must be quarterly or annual`);
+          return;
+        }
+        valid.push({ year, amount, postingType });
+      });
+      return { valid, errors };
+    }
 
-        tbody.innerHTML = `
-          <tr><td>DLI (Quarter-End)</td><td>${baseStr}</td><td>${adjStr}</td><td><span class="pill ${shiftQ > 0 ? "shift" : "muted"}">${shiftQ > 0 ? "Shifted Later" : "Unchanged"}</span></td></tr>
-          <tr><td>FRA Quarter-Before Cutoff</td><td>${ymToQuarterEndLabel(baseRes.fraCutoffYm)}</td><td>${ymToQuarterEndLabel(adjRes.fraCutoffYm)}</td><td><span class="pill muted">RS 00301.148</span></td></tr>
-          <tr><td>Freeze Windows Active</td><td>${baseModel.freezes.length}</td><td>${adjModel.freezes.length}</td><td><span class="pill muted">${priorPodRule === "rs00301147" ? "RS 00301.147" : "Standard"}</span></td></tr>
-          <tr><td>Annual-Posting Years</td><td>${baseModel.annualFlagCount}</td><td>${adjModel.annualFlagCount}</td><td><span class="pill ${postingPolicy === "defer_late" ? "warn" : "muted"}">${postingPolicy === "defer_late" ? "Deferred" : "Q1→Q4"}</span></td></tr>
-          ${extraRow}
-        `;
+    function renderAudit() {
+      const baseline = computeDliFromEarnings(state.earnings);
+      const combined = [
+        ...state.earnings,
+        ...state.corrections.map((c) => ({ year: c.year, amount: c.amount, postingType: 'quarterly' }))
+      ];
+      const adjusted = computeDliFromEarnings(combined);
+
+      $('baselineDli').textContent = baseline.dli;
+      $('adjustedDli').textContent = adjusted.dli;
+      $('totalQcs').textContent = String(adjusted.totalQcs);
+
+      const shiftQ = (adjusted.yearEnd && baseline.yearEnd)
+        ? (adjusted.yearEnd - baseline.yearEnd) * 4
+        : 0;
+      $('dliShift').textContent = shiftQ > 0 ? `+${shiftQ}` : String(shiftQ);
+
+      const verdict = $('statusVerdict');
+      verdict.className = 'verdict';
+      if (adjusted.totalQcs >= 20) {
+        verdict.classList.add('ok');
+        verdict.textContent = 'Likely Insured (Estimate)';
+      } else if (adjusted.totalQcs > 0) {
+        verdict.classList.add('warn');
+        verdict.textContent = 'Needs Additional QCs / Review';
+      } else {
+        verdict.classList.add('err');
+        verdict.textContent = 'Insufficient Posted Credits';
       }
 
-      function loadSample() {
-        $("earnRows").innerHTML = "";
-        [
-          [2017, 48000, "quarterly", "posted"],
-          [2018, 51000, "quarterly", "posted"],
-          [2019, 54000, "annual", "posted"],
-          [2020, 18000, "quarterly", "posted"],
-          [2021, 9000, "quarterly", "posted"],
-          [2022, 0, "quarterly", "posted"]
-        ].forEach(r => addEarnRow(r[0], r[1], r[2], r[3]));
-        compute();
+      const hasAnnual = state.earnings.some((e) => e.postingType === 'annual');
+      const rows = [
+        {
+          rule: '20/40 Recent-Work & QC Floor',
+          base: `${baseline.totalQcs} QCs`,
+          adj: `${adjusted.totalQcs} QCs`,
+          status: adjusted.totalQcs >= 20 ? ['ok', 'Pass'] : ['warn', 'Review']
+        },
+        {
+          rule: 'Annual vs. Quarterly Posting (RS 00301.148)',
+          base: hasAnnual ? 'Annual rows present' : 'Quarterly only',
+          adj: $('postingAlloc').value === 'defer' ? 'Deferred Q3 check' : 'Standard Q4',
+          status: hasAnnual ? ['warn', 'Verify'] : ['ok', 'Pass']
+        },
+        {
+          rule: 'Freeze / POD Exclusion Window',
+          base: `${state.freezes.length} window(s)`,
+          adj: $('podRule').value === 'rs147' ? 'RS 00301.147 active' : 'Standard exclusion',
+          status: ['ok', 'Pass']
+        },
+        {
+          rule: 'Claim Engine Context',
+          base: state.claimType,
+          adj: state.claimType === 'DWB' ? 'Survivor check' : state.claimType === 'CDB' ? 'Parent check' : 'Worker check',
+          status: state.claimType === 'DIB' ? ['ok', 'Pass'] : ['warn', 'Manual POMS']
+        }
+      ];
+
+      $('auditBody').innerHTML = rows.map((r) => `
+        <tr>
+          <td><strong>${r.rule}</strong></td>
+          <td class="num">${r.base}</td>
+          <td class="num">${r.adj}</td>
+          <td><span class="status-pill ${r.status[0]}">${r.status[1]}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderClaimPanels();
+      renderFreezes();
+      renderEarnings();
+      renderCorrections();
+      renderAudit();
+    }
+
+    // Event wiring
+    document.querySelectorAll('[data-claim]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.claimType = btn.dataset.claim;
+        renderAll();
+      });
+    });
+
+    ['dob', 'onset', 'blindness', 'postingAlloc', 'podRule', 'qcThresholds', 'nhDeath', 'priorPodEnd', 'nhInsured', 'parentStatus', 'age22Rule']
+      .forEach((id) => $(id).addEventListener('change', renderAll));
+
+    $('addFreezeBtn').addEventListener('click', () => {
+      state.freezes.push({ start: '2023-01', end: '2023-12', label: 'Prior freeze' });
+      renderAll();
+    });
+    $('clearFreezesBtn').addEventListener('click', () => { state.freezes = []; renderAll(); });
+
+    $('addYearBtn').addEventListener('click', () => {
+      state.earnings.push({ year: 2026, amount: 7560, postingType: 'quarterly' });
+      renderAll();
+    });
+    $('loadSampleBtn').addEventListener('click', () => {
+      state.earnings = [
+        { year: 2019, amount: 39000, postingType: 'quarterly' },
+        { year: 2020, amount: 42000, postingType: 'quarterly' },
+        { year: 2021, amount: 48500, postingType: 'quarterly' },
+        { year: 2022, amount: 54000, postingType: 'quarterly' },
+        { year: 2023, amount: 59000, postingType: 'annual' },
+        { year: 2024, amount: 16000, postingType: 'quarterly' },
+        { year: 2025, amount: 6200, postingType: 'quarterly' }
+      ];
+      renderAll();
+    });
+    $('clearEarningsBtn').addEventListener('click', () => { state.earnings = []; renderAll(); });
+
+    $('toggleCsvBtn').addEventListener('click', () => { $('csvBox').hidden = !$('csvBox').hidden; });
+    $('closeCsvBtn').addEventListener('click', () => { $('csvBox').hidden = true; });
+    $('csvInput').addEventListener('input', () => {
+      const { valid, errors } = parseCsvRows($('csvInput').value);
+      const msg = $('csvPreview');
+      if (errors.length) {
+        msg.className = 'preview-msg err';
+        msg.textContent = `${valid.length} valid row(s) • ${errors.join(' | ')}`;
+      } else {
+        msg.className = 'preview-msg ok';
+        msg.textContent = `${valid.length} valid row(s) ready to import.`;
       }
+    });
+    $('importCsvBtn').addEventListener('click', () => {
+      const { valid } = parseCsvRows($('csvInput').value);
+      if (valid.length) {
+        state.earnings.push(...valid);
+        renderAll();
+      }
+    });
 
-      $("btnAddFreeze").addEventListener("click", () => { addFreezeRow(); compute(); });
-      $("btnClearFreeze").addEventListener("click", () => { $("freezeRows").innerHTML = ""; compute(); });
-      $("btnAddEarn").addEventListener("click", () => {
-        const years = Array.from(document.querySelectorAll("#earnRows .e-year"))
-          .map(el => parseInt(el.value, 10))
-          .filter(n => !isNaN(n));
-        const nextYear = years.length ? Math.min(2035, Math.max(...years) + 1) : 2024;
-        addEarnRow(nextYear, 0, "quarterly", "posted");
-        compute();
-      });
-      $("btnLoadSample").addEventListener("click", loadSample);
-      $("btnClearEarn").addEventListener("click", () => { $("earnRows").innerHTML = ""; compute(); });
-      $("btnAddAdj").addEventListener("click", () => { addAdjRow(); compute(); });
-      $("btnClearAdj").addEventListener("click", () => { $("adjRows").innerHTML = ""; compute(); });
+    $('addCorrectionBtn').addEventListener('click', () => {
+      state.corrections.push({ year: 2024, amount: 4500, source: 'Pending W-2' });
+      renderAll();
+    });
+    $('clearCorrectionsBtn').addEventListener('click', () => { state.corrections = []; renderAll(); });
 
-      $("btnImportCsv").addEventListener("click", () => {
-        const lines = $("bulkCsv").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        if (!lines.length) return;
-        $("earnRows").innerHTML = "";
-        lines.forEach(line => {
-          const [y, raw, post] = line.split(/[,\t]/).map(s => (s || "").trim());
-          if (y && !isNaN(Number(y))) {
-            addEarnRow(Number(y), Number(raw) || 0, post === "annual" ? "annual" : "quarterly", "posted");
-          }
-        });
-        compute();
-      });
+    document.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.dataset.fIdx !== undefined) {
+        state.freezes[Number(t.dataset.fIdx)][t.dataset.fField] = t.value;
+        renderAudit();
+      } else if (t.dataset.eIdx !== undefined) {
+        const row = state.earnings[Number(t.dataset.eIdx)];
+        const field = t.dataset.eField;
+        row[field] = field === 'postingType' ? t.value : Number(t.value);
+        renderEarnings();
+        renderAudit();
+      } else if (t.dataset.cIdx !== undefined) {
+        const row = state.corrections[Number(t.dataset.cIdx)];
+        const field = t.dataset.cField;
+        row[field] = field === 'source' ? t.value : Number(t.value);
+        renderAudit();
+      }
+    });
 
-      ["claimType", "birthYM", "allegedOnsetYM", "blindnessFlag", "postingPolicy", "priorPodRule", "nhDeathYM", "dwbAnchorEndYM", "nhInsuredStatus", "parentRecordStatus"]
-        .forEach(id => {
-          $(id).addEventListener("input", compute);
-          $(id).addEventListener("change", compute);
-        });
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+      if (t.dataset.delFreeze !== undefined) { state.freezes.splice(Number(t.dataset.delFreeze), 1); renderAll(); }
+      if (t.dataset.delEarn !== undefined) { state.earnings.splice(Number(t.dataset.delEarn), 1); renderAll(); }
+      if (t.dataset.delCorr !== undefined) { state.corrections.splice(Number(t.dataset.delCorr), 1); renderAll(); }
+    });
 
-      addFreezeRow("2020-03", "2021-06", "Prior Closed POD");
-      loadSample();
-      addAdjRow(2022, "Q4", 16000, "W-2 / Unposted Wage", "Pending");
-      compute();
-    })();
+    $('openMethodologyBtn').addEventListener('click', () => {
+      $('methodologyDrawer').classList.add('open');
+      $('drawerBackdrop').classList.add('open');
+    });
+    const closeDrawer = () => {
+      $('methodologyDrawer').classList.remove('open');
+      $('drawerBackdrop').classList.remove('open');
+    };
+    $('closeDrawerBtn').addEventListener('click', closeDrawer);
+    $('drawerBackdrop').addEventListener('click', closeDrawer);
+
+    $('exportJsonBtn').addEventListener('click', () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        claimType: state.claimType,
+        baseline: computeDliFromEarnings(state.earnings),
+        freezes: state.freezes,
+        earnings: state.earnings,
+        corrections: state.corrections
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'dli-audit-export.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    renderAll();
   </script>
 </body>
 </html>
