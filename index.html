@@ -35,7 +35,6 @@
     }
 
     * { box-sizing: border-box; }
-
     html { scroll-behavior: smooth; }
 
     body {
@@ -335,7 +334,7 @@
     /* Executive Summary */
     .hero-banner {
       display: grid;
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: 1.35fr 1fr;
       gap: 16px;
       padding: 18px;
       border-radius: var(--radius-md);
@@ -357,10 +356,16 @@
     }
 
     .hero-dli {
-      font-size: 34px;
+      font-size: 32px;
       font-weight: 800;
       letter-spacing: -0.02em;
       margin: 4px 0;
+    }
+
+    .hero-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
     }
 
     .verdict {
@@ -381,7 +386,7 @@
 
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(2, minmax(140px, 1fr));
       gap: 10px;
     }
 
@@ -393,7 +398,8 @@
     }
 
     .metric-label { font-size: 11.5px; color: var(--text-muted); }
-    .metric-value { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .metric-value { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .metric-note { font-size: 11px; color: var(--text-soft); margin-top: 2px; }
 
     /* Tables */
     .table-wrap {
@@ -619,7 +625,6 @@
         </div>
       </div>
 
-      <!-- Conditional DWB Fields -->
       <div class="conditional-panel" id="panelDWB" hidden>
         <div class="conditional-title">Disabled Widow(er) (DWB) Auxiliary Fields</div>
         <div class="grid-3">
@@ -641,7 +646,6 @@
         </div>
       </div>
 
-      <!-- Conditional CDB Fields -->
       <div class="conditional-panel" id="panelCDB" hidden>
         <div class="conditional-title">Childhood Disability / DAC (CDB) Parent-Record Fields</div>
         <div class="grid-3">
@@ -668,28 +672,37 @@
       <div class="section-head">
         <div>
           <h2>5. DLI Evaluation, Correction Diff &amp; POMS Audit</h2>
-          <p class="section-desc">Executive summary compares Baseline (posted earnings only) against Adjusted (posted + pending corrections and freeze exclusions).</p>
+          <p class="section-desc">Shows the exact calendar expiration date (month/quarter/day) for the active insured-status test, plus how corrections and freeze windows shift it.</p>
         </div>
       </div>
 
       <div class="hero-banner">
         <div>
-          <div class="hero-label">Adjusted DLI</div>
+          <div class="hero-label">Adjusted Date Last Insured (DLI)</div>
           <div class="hero-dli" id="adjustedDli">—</div>
+          <div class="hero-sub" id="adjustedDliDetail">Add earnings to calculate DLI.</div>
           <span class="verdict" id="statusVerdict">Awaiting earnings</span>
         </div>
         <div class="metrics-grid">
           <div class="metric-tile">
             <div class="metric-label">Baseline DLI (Posted)</div>
             <div class="metric-value" id="baselineDli">—</div>
+            <div class="metric-note" id="baselineDliDetail">No corrections</div>
           </div>
           <div class="metric-tile">
             <div class="metric-label">DLI Shift (Quarters)</div>
             <div class="metric-value" id="dliShift">0</div>
+            <div class="metric-note" id="dliShiftDetail">Adjusted vs. baseline</div>
+          </div>
+          <div class="metric-tile">
+            <div class="metric-label">20/40 Window QCs</div>
+            <div class="metric-value" id="windowQcs">0 / 20</div>
+            <div class="metric-note" id="windowRange">40-quarter lookback</div>
           </div>
           <div class="metric-tile">
             <div class="metric-label">Total QCs (Adjusted)</div>
             <div class="metric-value" id="totalQcs">0</div>
+            <div class="metric-note" id="onsetCheck">Onset check pending</div>
           </div>
         </div>
       </div>
@@ -714,7 +727,7 @@
       <div class="section-head">
         <div>
           <h2>2. Prior Periods of Disability (Freeze / Re-Entitlement Windows)</h2>
-          <p class="section-desc">Add closed periods or prior freezes. Quarters inside a freeze window are excluded from elapsed-quarter counts where applicable.</p>
+          <p class="section-desc">Add closed periods or prior freezes. Quarters inside a freeze window are excluded from the 40-quarter elapsed window where applicable.</p>
         </div>
         <div class="toolbar">
           <button type="button" class="primary" id="addFreezeBtn">+ Add Freeze Window</button>
@@ -820,18 +833,29 @@
       <button type="button" id="closeDrawerBtn">Close</button>
     </div>
     <ul>
+      <li><strong>Quarter-Index DLI Engine:</strong> Builds a quarter-by-quarter QC timeline (Q1–Q4 per year), applies freeze-window exclusions, and finds the latest quarter where a 20-of-40 recent-work test (or fully insured test for statutory blindness) is met.</li>
       <li><strong>Master Earnings File Authority:</strong> Official DLI is established from SSA’s Master Earnings File / MBR, not browser estimates.</li>
-      <li><strong>Annual vs. Quarterly Reallocation:</strong> Deferring annual QCs is a sensitivity check (RS 00301.148); verify exact posting codes in your file.</li>
-      <li><strong>Auxiliary &amp; Survivor Nuances:</strong> DWB prescribed-period exceptions (marriage/remarriage, prior entitlement windows) and CDB parent-record rules require manual POMS verification.</li>
+      <li><strong>Auxiliary &amp; Survivor Nuances:</strong> DWB prescribed-period exceptions and CDB parent-record rules require manual POMS verification.</li>
     </ul>
   </aside>
 
   <script>
     const QC_TABLE = {
+      2020: 1410,
+      2021: 1470,
+      2022: 1510,
+      2023: 1640,
       2024: 1730,
       2025: 1810,
       2026: 1890,
       2027: 1970
+    };
+
+    const QUARTER_ENDS = {
+      1: { q: 'Q1', endMonth: '03-31', label: 'Mar 31' },
+      2: { q: 'Q2', endMonth: '06-30', label: 'Jun 30' },
+      3: { q: 'Q3', endMonth: '09-30', label: 'Sep 30' },
+      4: { q: 'Q4', endMonth: '12-31', label: 'Dec 31' }
     };
 
     const state = {
@@ -851,7 +875,7 @@
     const $ = (id) => document.getElementById(id);
 
     function qcThresholdForYear(year) {
-      return QC_TABLE[year] || 1970;
+      return QC_TABLE[year] || (year < 2020 ? 1410 : 1970);
     }
 
     function calcQcs(amount, year) {
@@ -859,32 +883,150 @@
       return Math.min(4, Math.floor(Math.max(0, Number(amount) || 0) / unit));
     }
 
-    function computeDliFromEarnings(rows) {
+    function ymToQuarterIndex(ym) {
+      if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return null;
+      const [y, m] = ym.split('-').map(Number);
+      const q = Math.floor((m - 1) / 3) + 1;
+      return y * 4 + (q - 1);
+    }
+
+    function indexToDisplay(idx) {
+      const year = Math.floor(idx / 4);
+      const q = (idx % 4) + 1;
+      const info = QUARTER_ENDS[q];
+      return {
+        year,
+        q,
+        short: `${year}-${info.q}`,
+        dateStr: `${year}-${info.endMonth}`,
+        readable: `${info.label}, ${year} (${year}-${info.q})`
+      };
+    }
+
+    function buildQuarterCredits(rows) {
       const byYear = new Map();
       for (const r of rows) {
         const y = Number(r.year);
         if (!y) continue;
-        byYear.set(y, (byYear.get(y) || 0) + (Number(r.amount) || 0));
+        const entry = byYear.get(y) || { amount: 0, hasAnnual: false };
+        entry.amount += Number(r.amount) || 0;
+        if (r.postingType === 'annual') entry.hasAnnual = true;
+        byYear.set(y, entry);
       }
-      let totalQcs = 0;
-      let latestActiveYear = null;
-      for (const [y, amt] of [...byYear.entries()].sort((a, b) => a[0] - b[0])) {
-        const q = calcQcs(amt, y);
-        totalQcs += q;
-        if (q > 0) latestActiveYear = y;
-      }
-      if (!latestActiveYear) return { dli: '—', totalQcs: 0, quartersScore: 0, yearEnd: null };
 
-      const defer = $('postingAlloc').value === 'defer';
-      const freezeQuarters = state.freezes.length * 4;
-      const dliYear = latestActiveYear + 5 + Math.floor(freezeQuarters / 4);
-      const qLabel = defer ? 'Q3 (Deferred)' : 'Q4';
-      const quartersScore = totalQcs + state.freezes.length * 2;
+      const deferAnnual = $('postingAlloc').value === 'defer';
+      const credits = new Map();
+
+      for (const [y, info] of byYear.entries()) {
+        const qcs = calcQcs(info.amount, y);
+        if (qcs <= 0) continue;
+        const order = (info.hasAnnual && deferAnnual) ? [4, 3, 2, 1] : [1, 2, 3, 4];
+        for (let i = 0; i < qcs; i++) {
+          const q = order[i];
+          credits.set(y * 4 + (q - 1), 1);
+        }
+      }
+      return credits;
+    }
+
+    function isFrozenQuarter(idx) {
+      for (const f of state.freezes) {
+        const s = ymToQuarterIndex(f.start);
+        const e = ymToQuarterIndex(f.end);
+        if (s !== null && e !== null && idx >= s && idx <= e) return true;
+      }
+      return false;
+    }
+
+    function evaluateDli(rows) {
+      const credits = buildQuarterCredits(rows);
+      const totalQcs = [...credits.values()].reduce((a, b) => a + b, 0);
+      if (totalQcs === 0) {
+        return {
+          found: false,
+          index: null,
+          short: '—',
+          dateStr: '—',
+          readable: '—',
+          totalQcs: 0,
+          windowQcs: 0,
+          windowStart: null,
+          mode: '20/40'
+        };
+      }
+
+      const blind = $('blindness').value === 'yes';
+      const minCreditIdx = Math.min(...credits.keys());
+      const maxCreditIdx = Math.max(...credits.keys());
+      const searchEnd = maxCreditIdx + 40;
+
+      let bestIdx = null;
+      let bestWindowQcs = 0;
+      let bestWindowStart = null;
+
+      for (let t = minCreditIdx; t <= searchEnd; t++) {
+        // Cumulative QCs through quarter t
+        let cumQcs = 0;
+        for (const [idx, val] of credits.entries()) {
+          if (idx <= t) cumQcs += val;
+        }
+
+        if (blind) {
+          if (cumQcs >= 6) {
+            bestIdx = t;
+            bestWindowQcs = cumQcs;
+            bestWindowStart = minCreditIdx;
+          }
+          continue;
+        }
+
+        // Count up to 40 non-frozen quarters ending at t
+        const windowIndices = [];
+        let cursor = t;
+        while (windowIndices.length < 40 && cursor >= minCreditIdx - 60) {
+          if (!isFrozenQuarter(cursor)) {
+            windowIndices.push(cursor);
+          }
+          cursor--;
+        }
+
+        let winQcs = 0;
+        for (const wi of windowIndices) {
+          winQcs += credits.get(wi) || 0;
+        }
+
+        if (winQcs >= 20) {
+          bestIdx = t;
+          bestWindowQcs = winQcs;
+          bestWindowStart = windowIndices[windowIndices.length - 1] ?? t;
+        }
+      }
+
+      if (bestIdx === null) {
+        return {
+          found: false,
+          index: null,
+          short: 'Not Met',
+          dateStr: '—',
+          readable: blind ? 'Fewer than 6 cumulative QCs' : 'Fewer than 20 QCs in any 40-quarter window',
+          totalQcs,
+          windowQcs: 0,
+          windowStart: null,
+          mode: blind ? 'Fully Insured (Blind)' : '20/40'
+        };
+      }
+
+      const disp = indexToDisplay(bestIdx);
       return {
-        dli: `${dliYear}-${qLabel}`,
+        found: true,
+        index: bestIdx,
+        short: disp.short,
+        dateStr: disp.dateStr,
+        readable: disp.readable,
         totalQcs,
-        quartersScore,
-        yearEnd: dliYear
+        windowQcs: bestWindowQcs,
+        windowStart: bestWindowStart,
+        mode: blind ? 'Fully Insured (Blind)' : '20/40'
       };
     }
 
@@ -989,47 +1131,76 @@
     }
 
     function renderAudit() {
-      const baseline = computeDliFromEarnings(state.earnings);
+      const baseline = evaluateDli(state.earnings);
       const combined = [
         ...state.earnings,
         ...state.corrections.map((c) => ({ year: c.year, amount: c.amount, postingType: 'quarterly' }))
       ];
-      const adjusted = computeDliFromEarnings(combined);
+      const adjusted = evaluateDli(combined);
 
-      $('baselineDli').textContent = baseline.dli;
-      $('adjustedDli').textContent = adjusted.dli;
+      $('adjustedDli').textContent = adjusted.found ? adjusted.dateStr : adjusted.short;
+      $('adjustedDliDetail').textContent = adjusted.found
+        ? `Quarter-end: ${adjusted.readable} • Test: ${adjusted.mode}`
+        : adjusted.readable;
+
+      $('baselineDli').textContent = baseline.found ? baseline.dateStr : baseline.short;
+      $('baselineDliDetail').textContent = baseline.found ? baseline.short : 'Posted earnings only';
+
+      const shiftQ = (adjusted.found && baseline.found) ? (adjusted.index - baseline.index) : 0;
+      $('dliShift').textContent = shiftQ > 0 ? `+${shiftQ} Q` : `${shiftQ} Q`;
+      $('dliShiftDetail').textContent = shiftQ === 0 ? 'No change from corrections' : `${shiftQ * 3} months shift`;
+
+      const blind = $('blindness').value === 'yes';
+      $('windowQcs').textContent = blind ? `${adjusted.windowQcs} / 6` : `${adjusted.windowQcs} / 20`;
+      if (adjusted.found && !blind && adjusted.windowStart !== null) {
+        const ws = indexToDisplay(adjusted.windowStart);
+        $('windowRange').textContent = `Window: ${ws.short} → ${adjusted.short}`;
+      } else {
+        $('windowRange').textContent = blind ? 'Cumulative statutory blindness' : '40-quarter lookback';
+      }
+
       $('totalQcs').textContent = String(adjusted.totalQcs);
 
-      const shiftQ = (adjusted.yearEnd && baseline.yearEnd)
-        ? (adjusted.yearEnd - baseline.yearEnd) * 4
-        : 0;
-      $('dliShift').textContent = shiftQ > 0 ? `+${shiftQ}` : String(shiftQ);
-
+      const onsetIdx = ymToQuarterIndex($('onset').value);
       const verdict = $('statusVerdict');
       verdict.className = 'verdict';
-      if (adjusted.totalQcs >= 20) {
-        verdict.classList.add('ok');
-        verdict.textContent = 'Likely Insured (Estimate)';
-      } else if (adjusted.totalQcs > 0) {
-        verdict.classList.add('warn');
-        verdict.textContent = 'Needs Additional QCs / Review';
-      } else {
+
+      if (!adjusted.found) {
         verdict.classList.add('err');
-        verdict.textContent = 'Insufficient Posted Credits';
+        verdict.textContent = 'Insured Status Not Met';
+        $('onsetCheck').textContent = 'No qualifying DLI';
+      } else if (onsetIdx !== null && onsetIdx <= adjusted.index) {
+        verdict.classList.add('ok');
+        verdict.textContent = 'Onset On or Before DLI';
+        $('onsetCheck').textContent = `Onset ${$('onset').value} ≤ ${adjusted.dateStr}`;
+      } else if (onsetIdx !== null) {
+        verdict.classList.add('warn');
+        verdict.textContent = 'Onset After DLI (Check Freeze/POD)';
+        $('onsetCheck').textContent = `Onset ${$('onset').value} > ${adjusted.dateStr}`;
+      } else {
+        verdict.classList.add('ok');
+        verdict.textContent = 'DLI Calculated';
+        $('onsetCheck').textContent = 'Enter onset to compare';
       }
 
       const hasAnnual = state.earnings.some((e) => e.postingType === 'annual');
       const rows = [
         {
-          rule: '20/40 Recent-Work & QC Floor',
-          base: `${baseline.totalQcs} QCs`,
-          adj: `${adjusted.totalQcs} QCs`,
-          status: adjusted.totalQcs >= 20 ? ['ok', 'Pass'] : ['warn', 'Review']
+          rule: 'Calculated DLI Date',
+          base: baseline.found ? `${baseline.dateStr} (${baseline.short})` : baseline.short,
+          adj: adjusted.found ? `${adjusted.dateStr} (${adjusted.short})` : adjusted.short,
+          status: adjusted.found ? ['ok', 'Calculated'] : ['err', 'Not Met']
+        },
+        {
+          rule: blind ? 'Statutory Blindness (Fully Insured)' : '20/40 Recent-Work Test',
+          base: blind ? `${baseline.totalQcs} / 6 QCs` : `${baseline.windowQcs} / 20 QCs`,
+          adj: blind ? `${adjusted.totalQcs} / 6 QCs` : `${adjusted.windowQcs} / 20 QCs`,
+          status: adjusted.found ? ['ok', 'Pass'] : ['warn', 'Shortfall']
         },
         {
           rule: 'Annual vs. Quarterly Posting (RS 00301.148)',
           base: hasAnnual ? 'Annual rows present' : 'Quarterly only',
-          adj: $('postingAlloc').value === 'defer' ? 'Deferred Q3 check' : 'Standard Q4',
+          adj: $('postingAlloc').value === 'defer' ? 'Deferred Q4→Q1' : 'Standard Q1→Q4',
           status: hasAnnual ? ['warn', 'Verify'] : ['ok', 'Pass']
         },
         {
@@ -1037,12 +1208,6 @@
           base: `${state.freezes.length} window(s)`,
           adj: $('podRule').value === 'rs147' ? 'RS 00301.147 active' : 'Standard exclusion',
           status: ['ok', 'Pass']
-        },
-        {
-          rule: 'Claim Engine Context',
-          base: state.claimType,
-          adj: state.claimType === 'DWB' ? 'Survivor check' : state.claimType === 'CDB' ? 'Parent check' : 'Worker check',
-          status: state.claimType === 'DIB' ? ['ok', 'Pass'] : ['warn', 'Manual POMS']
         }
       ];
 
@@ -1164,10 +1329,16 @@
     $('drawerBackdrop').addEventListener('click', closeDrawer);
 
     $('exportJsonBtn').addEventListener('click', () => {
+      const combined = [
+        ...state.earnings,
+        ...state.corrections.map((c) => ({ year: c.year, amount: c.amount, postingType: 'quarterly' }))
+      ];
       const payload = {
         exportedAt: new Date().toISOString(),
         claimType: state.claimType,
-        baseline: computeDliFromEarnings(state.earnings),
+        onset: $('onset').value,
+        baseline: evaluateDli(state.earnings),
+        adjusted: evaluateDli(combined),
         freezes: state.freezes,
         earnings: state.earnings,
         corrections: state.corrections
