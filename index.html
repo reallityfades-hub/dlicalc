@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>POMS Date Last Insured (DLI) &amp; Insured Status Calculator</title>
+  <title>Date Last Insured (DLI) &amp; Insured Status Calculator</title>
   <style>
     :root {
       --primary: #1e3a8a;
@@ -630,20 +630,25 @@
 
       $("btnAddFreeze").addEventListener("click", () => { addFreezeRow(); compute(); });
       $("btnClearFreeze").addEventListener("click", () => { $("freezeRows").innerHTML = ""; compute(); });
-      $("btnAddEarn").addEventListener("click", () => { addEarnRow(); compute(); });
+      $("btnAddEarn").addEventListener("click", () => {
+        const years = Array.from(document.querySelectorAll("#earnRows .e-year"))
+          .map(el => parseInt(el.value, 10))
+          .filter(n => !isNaN(n));
+        const nextYear = years.length ? Math.min(2035, Math.max.apply(null, years) + 1) : 2024;
+        addEarnRow(nextYear, 0, "quarterly", "posted");
+        compute();
+      });
       $("btnLoadSample").addEventListener("click", loadSample);
       $("btnClearEarn").addEventListener("click", () => { $("earnRows").innerHTML = ""; compute(); });
       $("btnAddAdj").addEventListener("click", () => { addAdjRow(); compute(); });
       $("btnClearAdj").addEventListener("click", () => { $("adjRows").innerHTML = ""; compute(); });
 
       $("btnImportCsv").addEventListener("click", () => {
-        const lines = $("bulkCsv").value.split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+        const lines = $("bulkCsv").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         if (!lines.length) return;
         $("earnRows").innerHTML = "";
         lines.forEach(line => {
-          const [y, raw, post] = line.split(/[,	]/).map(s => (s || "").trim());
+          const [y, raw, post] = line.split(/[,\t]/).map(s => (s || "").trim());
           if (y && !isNaN(Number(y))) {
             addEarnRow(Number(y), Number(raw) || 0, post === "annual" ? "annual" : "quarterly", "posted");
           }
